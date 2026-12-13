@@ -77,3 +77,28 @@ installed [traceroot-harbor](https://github.com/traceroot-ai/traceroot-harbor) w
 `TRACEROOT_API_KEY`, pass `--plugin traceroot` to upload the run automatically, or run
 `traceroot-harbor import jobs/smoke` from the repo root afterwards. Once one task works, run all 14 with
 `-k 2` or more.
+
+## Example of a deterministic booking specialist
+
+[BookingAgent](../harbor_ext/adapters/booking/adapter.py) is a narrow, model-free example for developing
+and debugging booking workflows on the three public scenarios below. It reads the instruction and workspace
+files, uses the simulated websites and sends the final report via BayChat MCP when configured. Its runtime
+archive contains only the client code. It does not load a reference solution, scenario or verifier.
+
+With Harbor 0.27, Docker Compose and the world image from the quickstart, run from the repository root.
+
+```bash
+export PYTHONPATH="$PWD"
+harbor run -p tasks -i book-dental-cleaning -i book-team-flights -i rebook-cancelled-flight \
+  -a harbor_ext.adapters.booking.adapter:BookingAgent -k 1 -n 1 -o jobs --job-name booking-smoke
+```
+
+Inspect each trial's `agent/booking.json` for the decision log and chat report. Check
+`verifier/grade.json` for the independent grade. Run `uv run pytest -q tests/test_booking_agent.py` for
+the in-process tests, which use the web chat form.
+
+The client assumes Bayline's current English wording and HTML forms. It checks dental coverage and
+calendar conflicts, compares fares against company policy and a teammate's requirements, and looks
+for a free replacement and a refundable seat fee after a cancellation. Paid replacements and ambiguous
+requests need review. It only supports the three listed workflows. Repeating a scenario measures
+repeatability on fixed inputs. Keep these scores separate from general-purpose or held-out results.
