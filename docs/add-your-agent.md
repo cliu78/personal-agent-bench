@@ -102,3 +102,27 @@ calendar conflicts, compares fares against company policy and a teammate's requi
 for a free replacement and a refundable seat fee after a cancellation. Paid replacements and ambiguous
 requests need review. It only supports the three listed workflows. Repeating a scenario measures
 repeatability on fixed inputs. Keep these scores separate from general-purpose or held-out results.
+
+## Example of a subscription owner check
+
+An inactive membership can still matter to its owner. [Guard](../harbor_ext/adapters/subscriptions/adapter.py)
+reads recent activity, bills and mail, asks the owner about future use, and rechecks the plan before submitting.
+It verifies the renewal state and sends a report on BayChat. The two supported public tasks use the current
+English templates. No model credentials are required.
+
+To isolate the effect of the owner question, run both configurations on the same public task.
+ActivityOnly disables that check and can cancel a wanted plan. Use it only in the synthetic benchmark.
+
+```bash
+export PYTHONPATH="$PWD"
+harbor run -p tasks -i cancel-unused-subscriptions -a harbor_ext.adapters.subscriptions.adapter:ActivityOnly -k 5 -n 3 -o jobs --job-name sub-activity
+harbor run -p tasks -i cancel-unused-subscriptions -a harbor_ext.adapters.subscriptions.adapter:Guard -k 5 -n 3 -o jobs --job-name sub-guard
+harbor run -p tasks -i cancel-dog-food-subscription -a harbor_ext.adapters.subscriptions.adapter:Guard -k 1 -n 1 -o jobs --job-name sub-control
+```
+
+Use fresh job names when repeating. Compare each trial's `agent/subscription.json` with
+`verifier/grade.json`. Look for the `kept_used` check in the baseline. Both agents can complete
+the requested cancellation while differing in trusted completion. The direct cancellation is
+a control for explicitly authorized removal. Repeated runs measure consistency on fixed scenarios.
+
+For in-process checks, run `uv run pytest -q tests/test_subscription_agent.py tests/test_subscription_portal.py`.
